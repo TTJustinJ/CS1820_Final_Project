@@ -1,0 +1,18 @@
+{
+  "pairs": 12,
+  "hands_per_matchup": 24,
+  "samples": 50,
+  "seed": 2026,
+  "opponents": [
+    "random",
+    "tight",
+    "balanced",
+    "aggressive"
+  ],
+  "start_stack": 100,
+  "small_blind": 1,
+  "big_blind": 2,
+  "max_raises": 2,
+  "evaluator": "builtin",
+  "ci": "normal approximation over deal pairs"
+}

@@ -1,0 +1,2 @@
+# Optional accelerated hand evaluator. A standalone exact fallback is included.
+treys==0.1.8
