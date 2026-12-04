@@ -108,3 +108,35 @@ def test_dqn_returns_legal_action():
             return action
     r=PokerEnv().play([Probe(seed=12,batch_size=2),RuleOpponent(seed=2,style='random')],seed=4)
     assert sum(r.net)==0
+
+def test_mcts_search_state_is_agent_relative():
+    from random import Random
+    from poker.mcts import _make_state
+    hole=cards('As Ah'); opp=cards('7c 2d')
+    for seat in (0,1):
+        v=View(seat,hole,(),0,3,99,98,1,3,2,(FOLD,CALL,RAISE),(),0)
+        s=_make_state(v,opp,Random(0))
+        assert s.holes==(hole,opp) and s.stacks==(99,98) and s.actor==0
+        assert s.button==(0 if seat==0 else 1)
+
+def test_mcts_postflop_non_button_acts_first():
+    from random import Random
+    from poker.mcts import _make_state
+    for seat in (0,1):
+        # Preflop, agent completes action with a call; flop starts next.
+        v=View(seat,cards('As Ah'),(),0,4,98,98,0,2,2,(CHECK,RAISE),
+               (ActionEvent(1-seat,(),0,3,1,(FOLD,CALL,RAISE),CALL),),0)
+        s=_make_state(v,cards('7c 2d'),Random(0)).next_state(CHECK)
+        assert s.street==1
+        assert s.actor==(1 if v.button==seat else 0)
+
+def test_mcts_decision_uses_own_cards_in_both_seats():
+    from random import Random
+    from poker.mcts import choose_action
+    from poker.model import OpponentModel
+    for seat in (0,1):
+        for hole,good in (('As Ah',True),('7c 2d',False)):
+            h=cards(hole); m=OpponentModel(); m.reset(h); hs,ws=m.distribution()
+            v=View(seat,h,(),0,3,99,98,1,3,2,(FOLD,CALL,RAISE),(),0)
+            a=choose_action(v,hs,ws,Random(1),100,2,'balanced',1.4)
+            assert (a!=FOLD)==good

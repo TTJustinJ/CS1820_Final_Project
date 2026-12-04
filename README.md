@@ -44,6 +44,27 @@ The original run in [results/pilot](results/pilot) used the built-in evaluator. 
 
 The largest observed gain was against the aggressive opponent, but its interval includes zero. Against the random opponent, every paired difference was zero in this sample. With only 12 deal pairs per style, the pilot does not establish a reliable advantage. Intervals use seat-averaged differences by deal. The summary CSV also reports win, tie and showdown rates and milliseconds per decision. Timing varies by machine.
 
+## MCTS seat fix (Dec 4)
+
+The ISMCTS search used table seats as search indices. When the agent sat in seat 1, the search treated the sampled opponent hand as the agent's own cards: it folded aces and raised 7-2 offsuit. The search also let the button act first after the flop. Both are fixed in `poker/mcts.py`, with tests. Results in `results/mcts_comparison*`, `results/mcts_improved`, `results/ismcts_medium` and the MCTS rows of `results/dqn_separated` come from the old search.
+
+[results/mcts_fixed](results/mcts_fixed) reruns the `dqn_separated` settings with the fixed search (100 deal pairs, 100 samples, 250 iterations × 4 belief samples, 1,000 DQN training pairs, built-in evaluator):
+
+```bash
+python experiment.py --pairs 100 --samples 100 --mcts-iterations 250 --mcts-belief-samples 4 --dqn-train-pairs 1000 --output results/mcts_fixed
+```
+
+| Opponent | Baseline | Uniform MC | Bayesian MC | MCTS (fixed) | DQN |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Random | +5.62 | +5.53 | +5.05 | +2.93 | +4.49 |
+| Tight | −0.82 | −0.62 | −0.46 | **−0.03** | −0.43 |
+| Balanced | −1.02 | −0.91 | −0.49 | **−0.07** | −1.22 |
+| Aggressive | −1.26 | −1.56 | −0.88 | **−0.26** | −1.58 |
+
+Mean chips per hand. MCTS now averages +0.52 in seat 0 and +0.77 in seat 1, where the old search had +0.68 and −0.81. It has the best mean against the three rule-based styles. Against them its paired advantage over Bayesian MC (+0.42 to +0.62) has intervals that include zero, and only MCTS − uniform MC against the aggressive opponent (+1.30, [+0.12, +2.47]) excludes zero. Against the random opponent MCTS is still clearly worse than the Monte Carlo agents (−2.12 vs. Bayesian MC, [−3.43, −0.81]). MCTS takes about 250 ms per decision, against about 10 ms for Bayesian MC.
+
+The baseline and Monte Carlo rows match `results/dqn_separated` exactly. The DQN rows match for the tight and balanced opponents but not for random and aggressive, so DQN training is not bit-for-bit reproducible across these two runs; the cause is not yet known. The style index used to seed the DQN now comes from the fixed opponent order, so a run over a subset of opponents trains the same DQN as the full run.
+
 ## Game and decision rules
 
 Each hand starts with 100 chips per player and blinds of 1 and 2. Bets increase in steps of 2 before and on the flop, then 4 on the turn and river, with at most two raises per round. Agents see their own cards, the public board and the betting history. At showdown, the best five-card hand wins and ties split the pot.
