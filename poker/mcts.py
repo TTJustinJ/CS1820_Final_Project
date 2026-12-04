@@ -84,7 +84,9 @@ class SearchState:
                                self.root_stack)._finish_showdown()
         next_street = self.street + 1
         board = self.final_board[:(0, 3, 4, 5)[next_street]]
-        next_actor = 1 if 1 - self.button == self.focal_seat else 0
+        # Search indices: 0 is the searching agent. After the flop the
+        # non-button player acts first, as in PokerEnv.
+        next_actor = 1 - self.button
         return SearchState(self.holes, board, self.final_board, tuple(stacks), (0, 0), pot,
                            next_street, next_actor, frozenset({0, 1}), 0, self.button,
                            self.focal_seat, self.root_stack)
@@ -207,12 +209,17 @@ def _make_state(view, opponent_hand, rng):
     future = tuple(view.board) + tuple(rng.sample(unknown, 5 - len(view.board)))
     highest = view.to_call
     contributions = (0, highest)
-    stacks = (view.stack, view.opponent_stack) if view.seat == 0 else (view.opponent_stack, view.stack)
-    holes = (view.hole, opponent_hand) if view.seat == 0 else (opponent_hand, view.hole)
+    # Search indices are relative to the agent, not table seats: index 0 is
+    # always the searching agent (it acts at the root and its reward is
+    # backed up), index 1 the opponent. Mapping by table seat put the
+    # sampled opponent hand at index 0 whenever the agent sat in seat 1.
+    stacks = (view.stack, view.opponent_stack)
+    holes = (view.hole, opponent_hand)
+    button = 0 if view.button == view.seat else 1
     pending = frozenset({0, 1}) if not any(event.street == view.street for event in view.history) else frozenset({0})
     raises = sum(event.action == RAISE and event.street == view.street for event in view.history)
     return SearchState(holes, tuple(view.board), future, stacks, contributions, view.pot,
-                       view.street, 0, pending, raises, view.button, view.seat, view.stack)
+                       view.street, 0, pending, raises, button, 0, view.stack)
 
 
 def choose_action(view, opponent_hands, opponent_weights, rng, iterations, belief_samples,

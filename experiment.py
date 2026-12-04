@@ -44,7 +44,10 @@ def run(pairs=100,samples=100,seed=2026,output='results',opponents=OPPONENTS,
     env=PokerEnv(); rows=[]; decision_rows=[]; summaries=[]; comparisons=[]; mcts_comparisons=[]; dqn_comparisons=[]
     rng=random.Random(seed)
     seeds=[(rng.randrange(2**32),rng.randrange(2**32),rng.randrange(2**32)) for _ in range(pairs)]
-    for style_index,style in enumerate(opponents):
+    for style in opponents:
+        # Seed by the style's fixed position so a run over a subset of
+        # opponents reproduces the same DQN as the full run.
+        style_index=OPPONENTS.index(style)
         dqn_learner=DQNAgent(seed=seed+10000+style_index,training=True)
         if dqn_train_pairs:
             train_dqn(dqn_learner,env,dqn_train_pairs,style,seed+20000+style_index)
