@@ -6,6 +6,14 @@ Can a poker agent earn more chips by using its opponent’s bets to infer which 
 
 ## Run the project
 
+The repository also includes an Information-Set Monte Carlo Tree Search (ISMCTS) agent and a dependency-free Deep Q-Network (DQN) agent. ISMCTS shares tree statistics across sampled opponent hands while keeping public observations separate. Its search budget is controlled separately:
+
+```bash
+python experiment.py --pairs 12 --samples 50 --mcts-iterations 1000 --mcts-belief-samples 8 --output results/replay
+```
+
+The DQN trains on separate deals before evaluation. Set the training budget with `--dqn-train-pairs` (default 1000); evaluation uses a frozen greedy policy with epsilon 0.
+
 Use Python 3.10 or later. The demo and experiments run with the built-in hand evaluator. The development requirements install pytest and Treys, an optional faster evaluator.
 
 ```bash
@@ -49,5 +57,9 @@ For each Monte Carlo sample, the agent draws an opponent hand, deals the remaini
 - `poker/environment.py` handles betting, public observations and settlement.
 - `poker/cards.py` evaluates hands and computes the baseline strength score.
 - `poker/model.py` defines the action likelihood and updates the opponent hand distribution.
-- `poker/agents.py` implements the three agents and four opponent styles.
+- `poker/agents.py` implements the agents and four opponent styles.
+- `poker/mcts.py` implements Information-Set MCTS over future betting states.
+- `poker/dqn.py` implements a small replay-trained DQN over legal poker actions.
 - `tests/test_poker.py` covers hand rankings, betting, posterior updates, action values and seeded play.
+
+Experiments also write `decisions.csv` for action-level diagnostics, `mcts_comparison.csv` for paired MCTS-versus-agent differences, and `dqn_comparison.csv` for paired DQN-versus-agent differences with approximate confidence intervals.

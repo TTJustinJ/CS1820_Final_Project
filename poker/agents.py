@@ -3,6 +3,8 @@ from random import Random
 from .cards import DECK, compare, strength
 from .environment import FOLD,CHECK,CALL,RAISE
 from .model import OpponentModel
+from .mcts import choose_action
+from .dqn import DQNAgent
 
 class Agent:
     def __init__(self,seed=0): self.rng=Random(seed)
@@ -59,6 +61,27 @@ class BayesianAgent(MonteCarloAgent):
     def sample_hands(self,view,unknown):
         hands,weights=self.model.distribution()
         return self.rng.choices(hands,weights=weights,k=self.samples)
+
+class MCTSAgent(Agent):
+    """Belief-sampling MCTS agent with poker-aware rollouts."""
+    def __init__(self,seed=0,iterations=250,belief_samples=4,opponent_style='balanced',exploration=1.4):
+        super().__init__(seed)
+        if iterations<1 or belief_samples<1 or exploration<0 or opponent_style not in ('random','tight','balanced','aggressive'):
+            raise ValueError('invalid MCTS parameters')
+        self.iterations=iterations; self.belief_samples=belief_samples
+        self.opponent_style=opponent_style; self.exploration=exploration
+        # Use the same opponent style for belief updates and simulated actions.
+        self.model=OpponentModel(opponent_style)
+    def reset(self,hole,seat):
+        super().reset(hole,seat); self.model.reset(hole); self.decision_log=[]
+    def new_board(self,board): self.model.new_board(board)
+    def observe(self,event): self.model.observe(event)
+    def act(self,view):
+        hands,weights=self.model.distribution()
+        action,stats=choose_action(view,hands,weights,self.rng,self.iterations,self.belief_samples,
+                                    self.opponent_style,self.exploration,return_stats=True)
+        self.decision_log.append({'selected_action':action,'root_stats':stats})
+        return action
 
 class RuleOpponent(Agent):
     def __init__(self,seed=0,style='balanced'):

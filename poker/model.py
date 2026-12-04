@@ -10,6 +10,8 @@ def action_likelihood(hand,event,style='balanced'):
     """Smoothed heuristic likelihood P(action | hand, public state). No opponent oracle.
     Softmax of action scores, conditioned on exactly the available legal actions.
     """
+    if style == 'random':
+        return 1.0 / len(event.legal)
     s=strength(hand,event.board)
     odds=event.to_call/(event.pot+event.to_call) if event.to_call else 0.
     aggression={'balanced':0.,'aggressive':1.,'tight':-.9}[style]

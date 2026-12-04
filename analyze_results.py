@@ -1,5 +1,6 @@
 """Print results and optionally create plots if matplotlib is installed."""
 import argparse,csv
+from collections import Counter
 from pathlib import Path
 
 def main():
@@ -11,6 +12,37 @@ def main():
     for r in rows: print(f'{r["opponent"]:10} {r["agent"]:12} {float(r["mean_chips"]):+8.3f} {float(r["win_rate"]):7.1%} {float(r["ms_per_decision"]):9.2f}')
     print('\nPaired Bayesian - uniform MC chip difference (approximate 95% CI)')
     for r in comparisons: print(r['opponent'],r['bayesian_minus_uniform_chips'],f'[{r["ci95_low"]}, {r["ci95_high"]}]')
+    mcts_path=path/'mcts_comparison.csv'
+    if mcts_path.exists():
+        with mcts_path.open() as f: mcts_comparisons=list(csv.DictReader(f))
+        print('\nPaired MCTS chip differences (approximate 95% CI)')
+        for r in mcts_comparisons:
+            print(r['opponent'],end=' ')
+            for other in ('baseline','uniform_mc','bayesian_mc'):
+                m=r[f'mcts_minus_{other}_chips']; lo=r[f'mcts_minus_{other}_ci95_low']; hi=r[f'mcts_minus_{other}_ci95_high']
+                print(f'MCTS-{other}={float(m):+.3f} [{float(lo):+.3f}, {float(hi):+.3f}]',end='; ')
+            print()
+    dqn_path=path/'dqn_comparison.csv'
+    if dqn_path.exists():
+        with dqn_path.open() as f: dqn_comparisons=list(csv.DictReader(f))
+        print('\nPaired DQN chip differences (approximate 95% CI)')
+        for r in dqn_comparisons:
+            print(r['opponent'],end=' ')
+            for other in ('baseline','uniform_mc','bayesian_mc','mcts'):
+                m=r[f'dqn_minus_{other}_chips']; lo=r[f'dqn_minus_{other}_ci95_low']; hi=r[f'dqn_minus_{other}_ci95_high']
+                print(f'DQN-{other}={float(m):+.3f} [{float(lo):+.3f}, {float(hi):+.3f}]',end='; ')
+            print()
+    decisions_path=path/'decisions.csv'
+    if decisions_path.exists():
+        with decisions_path.open() as f: decisions=list(csv.DictReader(f))
+        print('\nAction distribution by agent and opponent')
+        groups={}
+        for d in decisions:
+            key=(d['agent'],d['opponent']); groups.setdefault(key,Counter())[d['action']]+=1
+        for (agent,opponent),counts in sorted(groups.items()):
+            total=sum(counts.values())
+            rates=' '.join(f'{a}={n/total:.1%}' for a,n in sorted(counts.items()))
+            print(f'{opponent:10} {agent:12} {rates}')
     if a.plot:
         import matplotlib.pyplot as plt
         styles=list(dict.fromkeys(r['opponent'] for r in rows)); agents=list(dict.fromkeys(r['agent'] for r in rows))

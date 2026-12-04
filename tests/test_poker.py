@@ -4,7 +4,7 @@ import pytest
 from poker.cards import card,rank_hand,compare,DECK,strength
 from poker.environment import PokerEnv,ActionEvent,View,FOLD,CALL,CHECK,RAISE
 from poker.model import OpponentModel,action_likelihood
-from poker.agents import Agent,RuleOpponent,MonteCarloAgent,BayesianAgent,action_values
+from poker.agents import Agent,RuleOpponent,MonteCarloAgent,BayesianAgent,MCTSAgent,DQNAgent,action_values
 
 def cards(s): return tuple(map(card,s.split()))
 
@@ -67,6 +67,7 @@ def test_bayes_posterior():
 def test_likelihood_normalizes():
     h=cards('As Ad');legal=(FOLD,CALL,RAISE)
     assert sum(action_likelihood(h,ActionEvent(1,(),0,3,1,legal,a)) for a in legal)==pytest.approx(1)
+    assert sum(action_likelihood(h,ActionEvent(1,(),0,3,1,legal,a),'random') for a in legal)==pytest.approx(1)
 
 def test_action_ev():
     v=View(0,cards('As Ad'),(),0,10,90,90,2,6,4,(FOLD,CALL,RAISE),(),0)
@@ -82,3 +83,28 @@ def test_mc_equity_known_tie():
 def test_reproducible():
     def play():return PokerEnv().play([BayesianAgent(seed=12,samples=15),RuleOpponent(seed=2,style='random')],seed=4)
     a,b=play(),play();assert (a.net,a.history,a.board)==(b.net,b.history,b.board)
+
+def test_mcts_returns_legal_action():
+    class Probe(MCTSAgent):
+        def act(self,view):
+            action=super().act(view)
+            assert action in view.legal
+            return action
+    r=PokerEnv().play([Probe(seed=12,iterations=8,belief_samples=1),RuleOpponent(seed=2,style='random')],seed=4)
+    assert sum(r.net)==0
+
+def test_mcts_reproducible():
+    def play():
+        return PokerEnv().play([MCTSAgent(seed=12,iterations=12,belief_samples=1),
+                                RuleOpponent(seed=2,style='random')],seed=4)
+    a,b=play(),play()
+    assert (a.net,a.history,a.board)==(b.net,b.history,b.board)
+
+def test_dqn_returns_legal_action():
+    class Probe(DQNAgent):
+        def act(self,view):
+            action=super().act(view)
+            assert action in view.legal
+            return action
+    r=PokerEnv().play([Probe(seed=12,batch_size=2),RuleOpponent(seed=2,style='random')],seed=4)
+    assert sum(r.net)==0

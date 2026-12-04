@@ -1,0 +1,20 @@
+{
+  "pairs": 100,
+  "hands_per_matchup": 200,
+  "samples": 100,
+  "mcts_iterations": 1000,
+  "mcts_belief_samples": 8,
+  "seed": 2026,
+  "opponents": [
+    "random",
+    "tight",
+    "balanced",
+    "aggressive"
+  ],
+  "start_stack": 100,
+  "small_blind": 1,
+  "big_blind": 2,
+  "max_raises": 2,
+  "evaluator": "builtin",
+  "ci": "normal approximation over deal pairs"
+}
